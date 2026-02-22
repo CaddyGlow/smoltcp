@@ -95,11 +95,12 @@ impl InterfaceInner {
     pub(super) fn process_ipv4<'a>(
         &mut self,
         sockets: &mut SocketSet,
-        meta: PacketMeta,
-        source_hardware_addr: HardwareAddress,
+        #[allow(unused_variables)] meta: PacketMeta,
+        #[allow(unused_variables)] source_hardware_addr: HardwareAddress,
         ipv4_packet: &Ipv4Packet<&'a [u8]>,
-        frag: &'a mut FragmentsBuffer,
+        #[allow(unused_variables)] frag: &'a mut FragmentsBuffer,
     ) -> Option<Packet<'a>> {
+        #[allow(unused_mut)]
         let mut ipv4_repr = check!(Ipv4Repr::parse(ipv4_packet, &self.caps.checksum));
         if !self.is_unicast_v4(ipv4_repr.src_addr) && !ipv4_repr.src_addr.is_unspecified() {
             // Discard packets with non-unicast source addresses but allow unspecified
@@ -320,7 +321,7 @@ impl InterfaceInner {
     pub(super) fn process_icmpv4<'frame>(
         &mut self,
         _sockets: &mut SocketSet,
-        ip_repr: Ipv4Repr,
+        #[allow(unused_variables)] ip_repr: Ipv4Repr,
         ip_payload: &'frame [u8],
     ) -> Option<Packet<'frame>> {
         let icmp_packet = check!(Icmpv4Packet::new_checked(ip_payload));

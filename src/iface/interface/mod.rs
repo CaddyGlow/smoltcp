@@ -31,16 +31,18 @@ use heapless::Vec;
 
 #[cfg(feature = "_proto-fragmentation")]
 use super::fragmentation::FragKey;
-#[cfg(any(feature = "proto-ipv4", feature = "proto-sixlowpan"))]
+#[cfg(feature = "_proto-fragmentation")]
 use super::fragmentation::PacketAssemblerSet;
 use super::fragmentation::{Fragmenter, FragmentsBuffer};
 
 #[cfg(any(feature = "medium-ethernet", feature = "medium-ieee802154"))]
 use super::neighbor::{Answer as NeighborAnswer, Cache as NeighborCache};
 use super::socket_set::SocketSet;
-use crate::config::{
-    IFACE_MAX_ADDR_COUNT, IFACE_MAX_PREFIX_COUNT, IFACE_MAX_SIXLOWPAN_ADDRESS_CONTEXT_COUNT,
-};
+use crate::config::IFACE_MAX_ADDR_COUNT;
+#[cfg(feature = "proto-ipv6-slaac")]
+use crate::config::IFACE_MAX_PREFIX_COUNT;
+#[cfg(feature = "proto-sixlowpan")]
+use crate::config::IFACE_MAX_SIXLOWPAN_ADDRESS_CONTEXT_COUNT;
 use crate::iface::Routes;
 #[cfg(feature = "proto-ipv6-slaac")]
 use crate::iface::Slaac;
@@ -1192,7 +1194,7 @@ impl InterfaceInner {
         #[allow(unused_mut)] mut tx_token: Tx,
         meta: PacketMeta,
         packet: Packet,
-        frag: &mut Fragmenter,
+        #[allow(unused_variables)] frag: &mut Fragmenter,
     ) -> Result<(), DispatchError> {
         let mut ip_repr = packet.ip_repr();
         assert!(!ip_repr.dst_addr().is_unspecified());
@@ -1217,6 +1219,7 @@ impl InterfaceInner {
         let ipv4_id = self.next_ipv4_frag_ident();
 
         // First we calculate the total length that we will have to emit.
+        #[allow(unused_mut)]
         let mut total_len = ip_repr.buffer_len();
 
         // Add the size of the Ethernet header if the medium is Ethernet.
@@ -1266,6 +1269,7 @@ impl InterfaceInner {
 
         match &mut ip_repr {
             #[cfg(feature = "proto-ipv4")]
+            #[allow(unused_variables)]
             IpRepr::Ipv4(repr) => {
                 // If we have an IPv4 packet, then we need to check if we need to fragment it.
                 if total_ip_len > self.caps.ip_mtu() {
@@ -1355,7 +1359,9 @@ impl InterfaceInner {
                     tx_token.set_meta(meta);
 
                     // No fragmentation is required.
-                    tx_token.consume(total_len, |mut tx_buffer| {
+                    tx_token.consume(total_len, |tx_buffer| {
+                        #[cfg(feature = "medium-ethernet")]
+                        let mut tx_buffer = tx_buffer;
                         #[cfg(feature = "medium-ethernet")]
                         if matches!(self.caps.medium, Medium::Ethernet) {
                             emit_ethernet(&ip_repr, tx_buffer);
@@ -1376,7 +1382,9 @@ impl InterfaceInner {
                     net_debug!("IPv6 fragmentation support is unimplemented. Dropping.");
                     Ok(())
                 } else {
-                    tx_token.consume(total_len, |mut tx_buffer| {
+                    tx_token.consume(total_len, |tx_buffer| {
+                        #[cfg(feature = "medium-ethernet")]
+                        let mut tx_buffer = tx_buffer;
                         #[cfg(feature = "medium-ethernet")]
                         if matches!(self.caps.medium, Medium::Ethernet) {
                             emit_ethernet(&ip_repr, tx_buffer);

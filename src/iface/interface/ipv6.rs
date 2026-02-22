@@ -1,5 +1,6 @@
 use super::*;
 
+#[cfg(feature = "proto-ipv6-slaac")]
 use crate::iface::Route;
 
 /// Enum used for the process_hopbyhop function. In some cases, when discarding a packet, an ICMP
@@ -190,7 +191,7 @@ impl InterfaceInner {
         &mut self,
         sockets: &mut SocketSet,
         meta: PacketMeta,
-        source_hardware_addr: HardwareAddress,
+        #[allow(unused_variables)] source_hardware_addr: HardwareAddress,
         ipv6_packet: &Ipv6Packet<&'frame [u8]>,
     ) -> Option<Packet<'frame>> {
         let ipv6_repr = check!(Ipv6Repr::parse(ipv6_packet));
@@ -323,7 +324,7 @@ impl InterfaceInner {
     fn process_nxt_hdr<'frame>(
         &mut self,
         sockets: &mut SocketSet,
-        meta: PacketMeta,
+        #[allow(unused_variables)] meta: PacketMeta,
         ipv6_repr: Ipv6Repr,
         nxt_hdr: IpProtocol,
         handled_by_raw_socket: bool,
